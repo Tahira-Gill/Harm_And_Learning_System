@@ -43,11 +43,9 @@ export default async function AllEventsPage({
 
   // Get unique months for filter
   const allEvents = await getEvents();
-  const months = [
-    ...new Map(
-      allEvents.map((e) => [e.month_key, e.month_label])
-    ).entries(),
-  ].sort((a, b) => a[0].localeCompare(b[0]));
+  const monthMap = new Map<string, string>();
+  allEvents.forEach((e) => monthMap.set(e.month_key, e.month_label));
+  const months = Array.from(monthMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
 
   const isEditor = profile?.role === "editor" || profile?.role === "admin";
 
