@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --navy: #1b3a6b;
+  --navy-light: #2563a8;
+  --l6: #c00000;
+  --l5: #e53e3e;
+  --l4: #ed8936;
+  --l3: #d4a017;
+  --l2: #38a169;
+  --l1: #3182ce;
+  --l0: #7b2fbe;
+  --grey: #f4f6fb;
+  --border: #e2e8f0;
+  --text: #1a202c;
+  --muted: #718096;
+  --mid: #2563a8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: var(--grey);
+  color: var(--text);
+  font-size: 14px;
+}
+
+/* Level badge colors */
+.badge-L6 { background: var(--l6); color: #fff; }
+.badge-L5 { background: var(--l5); color: #fff; }
+.badge-L4 { background: var(--l4); color: #000; }
+.badge-L3 { background: var(--l3); color: #000; }
+.badge-L2 { background: var(--l2); color: #fff; }
+.badge-L1 { background: var(--l1); color: #fff; }
+.badge-L0 { background: var(--l0); color: #fff; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--grey); }
+::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #a0aec0; }
