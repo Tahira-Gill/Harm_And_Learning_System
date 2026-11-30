@@ -32,9 +32,9 @@ export default async function AdminPage() {
     .select("*")
     .order("created_at");
 
-  const { data: eventCount } = await supabase
+  const { count: eventCount } = await supabase
     .from("events")
-    .select("id", { count: "exact", head: true });
+    .select("*", { count: "exact", head: true });
 
   return (
     <AppShell profile={profile}>
