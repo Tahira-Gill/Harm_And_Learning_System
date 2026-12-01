@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { ALL_LEVELS, CONTRIBUTING_FACTORS, type HLSLevel } from "@/types";
@@ -30,29 +30,24 @@ export default function EventForm({ mode, event }: Props) {
   const [error, setError] = useState("");
   const [suggesting, setSuggesting] = useState(false);
   const [suggestion, setSuggestion] = useState<{ level: string; confidence: string; reason: string } | null>(null);
+  const [level, setLevel] = useState<HLSLevel>((event?.level ?? "Level 3") as HLSLevel);
+  const [status, setStatus] = useState(event?.status ?? "Open");
+  const [cf1, setCf1] = useState(event?.cf1 ?? "");
+  const [cf2, setCf2] = useState(event?.cf2 ?? "");
+  const [monthKey, setMonthKey] = useState(event?.month_key ?? "2026-11");
 
-  const [form, setForm] = useState({
-    date: event?.date ?? "",
-    month_key: event?.month_key ?? "2026-11",
-    patient: event?.patient ?? "",
-    event_desc: event?.event ?? "",
-    level: (event?.level ?? "Level 3") as HLSLevel,
-    cf1: event?.cf1 ?? "",
-    cf2: event?.cf2 ?? "",
-    potential_harm: event?.potential_harm ?? "",
-    recovery: event?.recovery ?? "",
-    action: event?.action ?? "",
-    responsible: event?.responsible ?? "",
-    status: event?.status ?? "Open",
-    notes: event?.notes ?? "",
-  });
-
-  function set(field: string, value: string) {
-    setForm((f) => ({ ...f, [field]: value }));
-  }
+  const dateRef = useRef<HTMLInputElement>(null);
+  const patientRef = useRef<HTMLInputElement>(null);
+  const eventDescRef = useRef<HTMLTextAreaElement>(null);
+  const potentialHarmRef = useRef<HTMLTextAreaElement>(null);
+  const recoveryRef = useRef<HTMLTextAreaElement>(null);
+  const actionRef = useRef<HTMLTextAreaElement>(null);
+  const responsibleRef = useRef<HTMLInputElement>(null);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
 
   async function handleSuggestLevel() {
-    if (!form.event_desc.trim()) {
+    const desc = eventDescRef.current?.value ?? "";
+    if (!desc.trim()) {
       setError("Please enter an event description first.");
       return;
     }
@@ -63,13 +58,14 @@ export default function EventForm({ mode, event }: Props) {
       const res = await fetch("/api/suggest-level", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ eventDescription: form.event_desc, cf1: form.cf1, cf2: form.cf2 }),
+        body: JSON.stringify({ eventDescription: desc, cf1, cf2 }),
       });
       const data = await res.json();
-      if (data.error) { setError("AI suggestion failed: " + data.error); }
-      else {
+      if (data.error) {
+        setError("AI suggestion failed: " + data.error);
+      } else {
         setSuggestion(data);
-        set("level", data.level);
+        setLevel(data.level);
       }
     } catch {
       setError("Could not reach AI service.");
@@ -83,26 +79,26 @@ export default function EventForm({ mode, event }: Props) {
     setLoading(true);
     setError("");
 
-    const monthObj = MONTHS.find((m) => m.key === form.month_key);
-    const [year, monthNum] = form.month_key.split("-").map(Number);
+    const monthObj = MONTHS.find((m) => m.key === monthKey);
+    const [year, monthNum] = monthKey.split("-").map(Number);
 
     const payload = {
-      date: form.date,
-      month_key: form.month_key,
-      month_label: monthObj?.label ?? form.month_key,
+      date: dateRef.current?.value ?? "",
+      month_key: monthKey,
+      month_label: monthObj?.label ?? monthKey,
       year,
       month_num: monthNum,
-      patient: form.patient,
-      event: form.event_desc,
-      level: form.level,
-      cf1: form.cf1 || null,
-      cf2: form.cf2 || null,
-      potential_harm: form.potential_harm || null,
-      recovery: form.recovery || null,
-      action: form.action || null,
-      responsible: form.responsible || null,
-      status: form.status,
-      notes: form.notes || null,
+      patient: patientRef.current?.value ?? "",
+      event: eventDescRef.current?.value ?? "",
+      level,
+      cf1: cf1 || null,
+      cf2: cf2 || null,
+      potential_harm: potentialHarmRef.current?.value || null,
+      recovery: recoveryRef.current?.value || null,
+      action: actionRef.current?.value || null,
+      responsible: responsibleRef.current?.value || null,
+      status,
+      notes: notesRef.current?.value || null,
     };
 
     let queryError;
@@ -144,44 +140,33 @@ export default function EventForm({ mode, event }: Props) {
 
       <div className="grid grid-cols-2 gap-4">
         <Field label="Date (display)">
-          <input
-            className={inputCls}
-            value={form.date}
-            onChange={(e) => set("date", e.target.value)}
-            placeholder="e.g. 15-Nov-26"
-            required
-          />
+          <input ref={dateRef} className={inputCls} defaultValue={event?.date ?? ""} placeholder="e.g. 15-Nov-26" required />
         </Field>
         <Field label="Month">
-          <select className={inputCls} value={form.month_key} onChange={(e) => set("month_key", e.target.value)}>
+          <select className={inputCls} value={monthKey} onChange={(e) => setMonthKey(e.target.value)}>
             {MONTHS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
           </select>
         </Field>
       </div>
 
       <Field label="Patient Name *">
-        <input className={inputCls} value={form.patient} onChange={(e) => set("patient", e.target.value)} required />
+        <input ref={patientRef} className={inputCls} defaultValue={event?.patient ?? ""} required />
       </Field>
 
       <Field label="Event Description *">
-        <textarea
-          className={`${inputCls} resize-y min-h-[80px]`}
-          value={form.event_desc}
-          onChange={(e) => set("event_desc", e.target.value)}
-          required
-        />
+        <textarea ref={eventDescRef} className={`${inputCls} resize-y min-h-[80px]`} defaultValue={event?.event ?? ""} required />
       </Field>
 
       <div className="grid grid-cols-2 gap-4">
         <Field label="HLS Level *">
           <div className="space-y-2">
-            <select className={inputCls} value={form.level} onChange={(e) => set("level", e.target.value as HLSLevel)}>
+            <select className={inputCls} value={level} onChange={(e) => setLevel(e.target.value as HLSLevel)}>
               {ALL_LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
             <button
               type="button"
               onClick={handleSuggestLevel}
-              disabled={suggesting || !form.event_desc.trim()}
+              disabled={suggesting}
               className="w-full flex items-center justify-center gap-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-40"
             >
               {suggesting ? <><span className="animate-spin">⏳</span> Analysing…</> : <>🤖 AI Suggest Level</>}
@@ -200,7 +185,7 @@ export default function EventForm({ mode, event }: Props) {
           </div>
         </Field>
         <Field label="Status">
-          <select className={inputCls} value={form.status} onChange={(e) => set("status", e.target.value)}>
+          <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option>Open</option>
             <option>In Review</option>
             <option>Closed</option>
@@ -210,13 +195,13 @@ export default function EventForm({ mode, event }: Props) {
 
       <div className="grid grid-cols-2 gap-4">
         <Field label="Contributing Factor 1">
-          <select className={inputCls} value={form.cf1} onChange={(e) => set("cf1", e.target.value)}>
+          <select className={inputCls} value={cf1} onChange={(e) => setCf1(e.target.value)}>
             <option value="">— None —</option>
             {CONTRIBUTING_FACTORS.map((cf) => <option key={cf}>{cf}</option>)}
           </select>
         </Field>
         <Field label="Contributing Factor 2">
-          <select className={inputCls} value={form.cf2} onChange={(e) => set("cf2", e.target.value)}>
+          <select className={inputCls} value={cf2} onChange={(e) => setCf2(e.target.value)}>
             <option value="">— None —</option>
             {CONTRIBUTING_FACTORS.map((cf) => <option key={cf}>{cf}</option>)}
           </select>
@@ -224,31 +209,27 @@ export default function EventForm({ mode, event }: Props) {
       </div>
 
       <Field label="Potential Harm">
-        <textarea className={`${inputCls} resize-y min-h-[60px]`} value={form.potential_harm} onChange={(e) => set("potential_harm", e.target.value)} />
+        <textarea ref={potentialHarmRef} className={`${inputCls} resize-y min-h-[60px]`} defaultValue={event?.potential_harm ?? ""} />
       </Field>
 
       <Field label="Recovery / What happened">
-        <textarea className={`${inputCls} resize-y min-h-[60px]`} value={form.recovery} onChange={(e) => set("recovery", e.target.value)} />
+        <textarea ref={recoveryRef} className={`${inputCls} resize-y min-h-[60px]`} defaultValue={event?.recovery ?? ""} />
       </Field>
 
       <Field label="Recommended Action">
-        <textarea className={`${inputCls} resize-y min-h-[60px]`} value={form.action} onChange={(e) => set("action", e.target.value)} />
+        <textarea ref={actionRef} className={`${inputCls} resize-y min-h-[60px]`} defaultValue={event?.action ?? ""} />
       </Field>
 
       <Field label="Responsible Person / Team">
-        <input className={inputCls} value={form.responsible} onChange={(e) => set("responsible", e.target.value)} />
+        <input ref={responsibleRef} className={inputCls} defaultValue={event?.responsible ?? ""} />
       </Field>
 
       <Field label="Internal Notes (admin only)">
-        <textarea className={`${inputCls} resize-y min-h-[50px]`} value={form.notes} onChange={(e) => set("notes", e.target.value)} />
+        <textarea ref={notesRef} className={`${inputCls} resize-y min-h-[50px]`} defaultValue={event?.notes ?? ""} />
       </Field>
 
       <div className="flex gap-3 pt-2">
-        <button
-          type="submit"
-          disabled={loading}
-          className="bg-[#1B3A6B] hover:bg-[#2563a8] text-white px-6 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50"
-        >
+        <button type="submit" disabled={loading} className="bg-[#1B3A6B] hover:bg-[#2563a8] text-white px-6 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50">
           {loading ? "Saving…" : mode === "add" ? "Add Event" : "Save Changes"}
         </button>
         <button type="button" onClick={() => router.back()} className="border border-gray-200 text-gray-600 hover:text-gray-800 px-4 py-2 rounded-lg text-sm transition-colors">
