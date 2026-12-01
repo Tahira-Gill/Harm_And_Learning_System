@@ -9,6 +9,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   Legend,
+  LabelList,
 } from "recharts";
 import type { MonthlySummary } from "@/types";
 
@@ -19,7 +20,7 @@ interface Props {
 export default function MonthlyChart({ data }: Props) {
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={data} margin={{ top: 4, right: 8, left: -16, bottom: 4 }}>
+      <BarChart data={data} margin={{ top: 20, right: 8, left: -16, bottom: 4 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
         <XAxis
           dataKey="month_label"
@@ -44,13 +45,12 @@ export default function MonthlyChart({ data }: Props) {
               : "Total"
           }
         />
-        <Bar dataKey="total" fill="#2563a8" radius={[3, 3, 0, 0]} name="total" />
-        <Bar
-          dataKey="high_severity"
-          fill="#e53e3e"
-          radius={[3, 3, 0, 0]}
-          name="high_severity"
-        />
+        <Bar dataKey="total" fill="#2563a8" radius={[3, 3, 0, 0]} name="total">
+          <LabelList dataKey="total" position="top" style={{ fontSize: 10, fill: "#2563a8", fontWeight: 600 }} />
+        </Bar>
+        <Bar dataKey="high_severity" fill="#e53e3e" radius={[3, 3, 0, 0]} name="high_severity">
+          <LabelList dataKey="high_severity" position="top" style={{ fontSize: 10, fill: "#e53e3e", fontWeight: 600 }} />
+        </Bar>
       </BarChart>
     </ResponsiveContainer>
   );
